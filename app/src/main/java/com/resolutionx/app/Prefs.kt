@@ -1,9 +1,24 @@
 package com.resolutionx.app
 
 import android.content.Context
+import android.content.pm.PackageManager
 
 class Prefs(ctx: Context) {
-    private val sp = ctx.applicationContext.getSharedPreferences("resolutionx", Context.MODE_PRIVATE)
+    private val app = ctx.applicationContext
+    private val sp = app.getSharedPreferences("resolutionx", Context.MODE_PRIVATE)
+
+    /** 삭제된 게임을 목록에서 뺀다. 지운 패키지 목록을 돌려준다. */
+    fun pruneUninstalled(): Set<String> {
+        val pm = app.packageManager
+        val gone = games.filterTo(mutableSetOf()) {
+            try { pm.getApplicationInfo(it, 0); false } catch (_: PackageManager.NameNotFoundException) { true }
+        }
+        if (gone.isNotEmpty()) {
+            games = games - gone
+            downscaledGames = downscaledGames - gone
+        }
+        return gone
+    }
 
     var games: Set<String>
         get() = sp.getStringSet("games", null)?.toSet() ?: emptySet()

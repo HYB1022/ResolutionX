@@ -10,7 +10,12 @@ class LaunchActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pkg = intent.getStringExtra(EXTRA_PKG)
-        if (pkg == null || pkg !in Prefs(this).games) { finish(); return }
+        val prefs = Prefs(this)
+        // 삭제된 게임이면 해상도를 바꾸지 않는다 (바꾸면 실행할 게임이 없어 낮은 해상도로 남는다)
+        if (pkg != null && pkg in prefs.pruneUninstalled()) {
+            Toast.makeText(this, "게임이 삭제되어 목록에서 뺐습니다", Toast.LENGTH_SHORT).show()
+        }
+        if (pkg == null || pkg !in prefs.games) { finish(); return }
 
         Thread {
             val msg = if (Shell.awaitReady()) {

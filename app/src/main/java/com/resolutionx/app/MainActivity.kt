@@ -114,12 +114,11 @@ class MainActivity : Activity() {
         Shizuku.addBinderReceivedListenerSticky(binderListener)
         Shizuku.addBinderDeadListener(deadListener)
         Shizuku.addRequestPermissionResultListener(permListener)
-
-        renderGames()
     }
 
     override fun onResume() {
         super.onResume()
+        renderGames() // 앱을 떠난 사이 게임이 삭제됐을 수 있으므로 돌아올 때마다 다시 그린다
         refreshAll()
         reconnectService()
     }
@@ -302,6 +301,12 @@ class MainActivity : Activity() {
     private fun renderGames() {
         gamesContainer.removeAllViews()
         val pm = packageManager
+        val gone = prefs.pruneUninstalled()
+        if (gone.isNotEmpty()) {
+            getSystemService(ShortcutManager::class.java)
+                ?.disableShortcuts(gone.map { "launch_$it" }, "게임이 삭제되었습니다")
+            appendLog("삭제된 게임을 목록에서 뺐습니다: ${gone.joinToString(", ")}")
+        }
         val games = prefs.games
         if (games.isEmpty()) {
             gamesContainer.addView(TextView(this).apply {
@@ -324,7 +329,7 @@ class MainActivity : Activity() {
             })
             val label = info?.loadLabel(pm)?.toString()
             row.addView(TextView(this).apply {
-                text = (label ?: "$pkg (설치 안 됨)") +
+                text = (label ?: pkg) +
                     if (RemoteApps.isRemote(pkg, label)) "\n⚠ 원격 앱: 스트리밍 화면이 멈출 수 있음" else ""
                 textSize = 15f
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
