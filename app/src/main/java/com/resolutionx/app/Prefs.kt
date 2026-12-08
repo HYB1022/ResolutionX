@@ -7,6 +7,18 @@ class Prefs(ctx: Context) {
     private val app = ctx.applicationContext
     private val sp = app.getSharedPreferences("resolutionx", Context.MODE_PRIVATE)
 
+    init {
+        // 1.1.0: 기본 방식을 화면 축소에서 Game Mode 다운스케일로 바꿨다.
+        // 화면 해상도를 낮추면 ZUI 런처가 폰 모드로 바뀌어 태스크바·화면 방향·게임 도우미 바가 깨진다.
+        if (!sp.getBoolean("migrated110", false)) {
+            sp.edit()
+                .putBoolean("useScreen", false)
+                .putBoolean("useDownscale", true)
+                .putBoolean("migrated110", true)
+                .apply()
+        }
+    }
+
     /** 삭제된 게임을 목록에서 뺀다. 지운 패키지 목록을 돌려준다. */
     fun pruneUninstalled(): Set<String> {
         val pm = app.packageManager
@@ -24,9 +36,9 @@ class Prefs(ctx: Context) {
         get() = sp.getStringSet("games", null)?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("games", v).apply()
 
-    /** 화면 전체 해상도 축소 사용 여부 (wm size / wm density) */
+    /** 화면 전체 해상도 축소 사용 여부 (wm size / wm density). 고급 옵션. */
     var useScreen: Boolean
-        get() = sp.getBoolean("useScreen", true)
+        get() = sp.getBoolean("useScreen", false)
         set(v) = sp.edit().putBoolean("useScreen", v).apply()
 
     /** 물리 해상도 대비 비율(%) */
@@ -34,14 +46,14 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("scalePct", -1)
         set(v) = sp.edit().putInt("scalePct", v).apply()
 
-    /** 게임별 다운스케일 사용 여부 (cmd game) */
+    /** 게임별 다운스케일 사용 여부 (cmd game). 기본 방식. */
     var useDownscale: Boolean
-        get() = sp.getBoolean("useDownscale", false)
+        get() = sp.getBoolean("useDownscale", true)
         set(v) = sp.edit().putBoolean("useDownscale", v).apply()
 
-    /** 다운스케일 비율(%) — 5% 단위 */
+    /** 다운스케일 비율(%) — 5% 단위. 기본 70%: 3040×1904 → 2128×1332, 실측 120fps 유지 */
     var downscalePct: Int
-        get() = sp.getInt("downscalePct", 75)
+        get() = sp.getInt("downscalePct", RECOMMENDED_DOWNSCALE_PCT)
         set(v) = sp.edit().putInt("downscalePct", v).apply()
 
     /** 게임 진입/이탈 시 자동 적용/복구 */
@@ -67,4 +79,6 @@ class Prefs(ctx: Context) {
     var physical: String?
         get() = sp.getString("physical", null)
         set(v) = sp.edit().putString("physical", v).apply()
+
+    companion object { const val RECOMMENDED_DOWNSCALE_PCT = 70 }
 }

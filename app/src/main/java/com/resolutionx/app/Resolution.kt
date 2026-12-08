@@ -145,6 +145,15 @@ object Resolution {
         } else "다운스케일 실패($pkg): $r"
     }
 
+    /** 게임에 실제로 적용돼 있는 다운스케일 배율. 현재 모드에 다운스케일이 없으면 null. */
+    fun currentDownscale(pkg: String): Double? {
+        val modeName = Regex("""current mode:\s*(\w+)""")
+            .find(Shell.run("cmd game list-modes $pkg").out)?.groupValues?.get(1) ?: return null
+        val mode = when (modeName) { "performance" -> 2; "battery" -> 3; "custom" -> 4; else -> return null }
+        return Regex("""Game Mode:$mode,Scaling:([\d.]+)""")
+            .find(Shell.run("cmd game list-configs $pkg").out)?.groupValues?.get(1)?.toDoubleOrNull()
+    }
+
     fun resetDownscale(ctx: Context, pkg: String): String {
         val r = Shell.run("cmd game mode standard $pkg; cmd game reset $pkg")
         val p = Prefs(ctx); p.downscaledGames = p.downscaledGames - pkg

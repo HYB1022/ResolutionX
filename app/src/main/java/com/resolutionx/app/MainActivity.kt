@@ -44,9 +44,9 @@ class MainActivity : Activity() {
 
     private var physical: Display? = null
 
-    private val binderListener = Shizuku.OnBinderReceivedListener { runOnUiThread { refreshAll(); reconnectService() } }
+    private val binderListener = Shizuku.OnBinderReceivedListener { runOnUiThread { refreshAll(); reconnectService(); syncDownscale() } }
     private val deadListener = Shizuku.OnBinderDeadListener { runOnUiThread { refreshStatus() } }
-    private val permListener = Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread { refreshAll() } }
+    private val permListener = Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread { refreshAll(); syncDownscale() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,7 +79,23 @@ class MainActivity : Activity() {
         btnA11y.setOnClickListener { enableAccessibility() }
 
         swScreen.isChecked = prefs.useScreen
-        swScreen.setOnCheckedChangeListener { _, on -> prefs.useScreen = on }
+        swScreen.setOnCheckedChangeListener { _, on ->
+            if (!on) { prefs.useScreen = false; return@setOnCheckedChangeListener }
+            if (prefs.useScreen) return@setOnCheckedChangeListener // 코드에서 되돌린 경우
+            AlertDialog.Builder(this)
+                .setTitle("화면 전체 해상도 축소를 켤까요?")
+                .setMessage(
+                    "해상도를 낮춘 동안 ZUI 런처가 기기를 폰으로 인식합니다.\n\n" +
+                        "• 게임 중에 태스크바가 사라집니다\n" +
+                        "• 게임에서 나오면 홈 화면이 잠시 세로로 바뀝니다\n" +
+                        "• 게임 도우미 바가 화면 밖으로 밀려 안 보일 수 있습니다\n\n" +
+                        "위의 '게임 렌더 해상도 낮추기'가 적용되지 않는 게임에만 쓰는 것을 권장합니다."
+                )
+                .setPositiveButton("켜기") { _, _ -> prefs.useScreen = true }
+                .setNegativeButton("취소") { _, _ -> swScreen.isChecked = false }
+                .setOnCancelListener { swScreen.isChecked = false }
+                .show()
+        }
 
         sbScale.setOnSeekBarChangeListener(seek { v ->
             prefs.scalePct = v + 50
@@ -94,14 +110,23 @@ class MainActivity : Activity() {
         swDownscale.isChecked = prefs.useDownscale
         swDownscale.setOnCheckedChangeListener { _, on ->
             prefs.useDownscale = on
-            if (!on) bg { prefs.downscaledGames.map { Resolution.resetDownscale(this, it) }.joinToString("\n") }
+            if (on) applyDownscaleAll()
+            else bg { prefs.downscaledGames.map { Resolution.resetDownscale(this, it) }.joinToString("\n") }
         }
         sbDownscale.progress = (prefs.downscalePct - 30) / 5
-        sbDownscale.setOnSeekBarChangeListener(seek { v ->
-            prefs.downscalePct = 30 + v * 5
-            prefs.downscaledGames = emptySet() // 값이 바뀌었으니 다음 진입 때 다시 적용
+        sbDownscale.setOnSeekBarChangeListener(seek(
+            onUser = { v ->
+                prefs.downscalePct = 30 + v * 5
+                updateDownscaleLabel()
+            },
+            onStop = { applyDownscaleAll() }, // 손을 뗐을 때 한 번만 적용
+        ))
+        findViewById<Button>(R.id.btnDownscaleRecommended).setOnClickListener {
+            prefs.downscalePct = Prefs.RECOMMENDED_DOWNSCALE_PCT
+            sbDownscale.progress = (prefs.downscalePct - 30) / 5
             updateDownscaleLabel()
-        })
+            applyDownscaleAll()
+        }
         updateDownscaleLabel()
 
         swAuto.isChecked = prefs.autoSwitch
@@ -121,6 +146,37 @@ class MainActivity : Activity() {
         renderGames() // 앱을 떠난 사이 게임이 삭제됐을 수 있으므로 돌아올 때마다 다시 그린다
         refreshAll()
         reconnectService()
+        syncDownscale()
+    }
+
+    /**
+     * 다운스케일이 켜져 있는데 실제 배율이 설정과 다른 게임에 다시 적용한다
+     * (업데이트 직후, Shizuku 연결 직후, 다른 곳에서 Game Mode를 바꾼 경우 등).
+     * 저장된 목록이 아니라 기기의 실제 Game Mode 설정과 비교한다.
+     * refreshAll()에서 부르면 실패할 때마다 bg → refreshAll이 반복되므로 따로 부른다.
+     */
+    private fun syncDownscale() {
+        if (!prefs.useDownscale || !Shell.hasPermission()) return
+        prefs.pruneUninstalled()
+        val games = prefs.games
+        if (games.isEmpty()) return
+        val want = prefs.downscalePct / 100.0
+        bg {
+            games.filter { Resolution.currentDownscale(it)?.let { cur -> Math.abs(cur - want) > 0.001 } ?: true }
+                .joinToString("\n") { Resolution.applyDownscale(this, it, prefs.downscalePct) }
+        }
+    }
+
+    /** 다운스케일을 모든 대상 게임에 (다시) 적용한다. 비율이 바뀌었을 때도 쓴다. */
+    private fun applyDownscaleAll() {
+        if (!prefs.useDownscale) return
+        if (!Shell.hasPermission()) { toast("Shizuku 연결 후 적용됩니다"); return }
+        val games = prefs.games
+        if (games.isEmpty()) return
+        bg {
+            games.joinToString("\n") { Resolution.applyDownscale(this, it, prefs.downscalePct) } +
+                "\n바뀐 배율은 게임을 완전히 종료했다가 다시 실행해야 반영됩니다."
+        }
     }
 
     /** 강제 종료로 서비스가 끊겼으면 자동으로 다시 붙인다 */
@@ -152,6 +208,7 @@ class MainActivity : Activity() {
                         if (state.override != null) "  (변경됨)" else ""
                 sbScale.progress = Actions.effectivePct(this) - 50
                 updateScaleLabel()
+                updateDownscaleLabel()
             }
         } else {
             tvDisplay.text = "Shizuku 연결 후 해상도 정보가 표시됩니다"
@@ -189,7 +246,9 @@ class MainActivity : Activity() {
     }
 
     private fun updateDownscaleLabel() {
-        tvDownscale.text = "렌더 배율 ${"%.2f".format(Locale.US, prefs.downscalePct / 100.0)}"
+        val pct = prefs.downscalePct
+        val render = physical?.scaled(pct)?.let { " → 게임 렌더 약 ${maxOf(it.w, it.h)}×${minOf(it.w, it.h)}" } ?: ""
+        tvDownscale.text = "비율 $pct%$render"
     }
 
     // ---------- 동작 ----------
@@ -277,8 +336,12 @@ class MainActivity : Activity() {
 
     private fun saveGames(selected: Set<String>) {
         val removed = prefs.games - selected
+        val added = selected - prefs.games
         prefs.games = selected
         removed.filter { it in prefs.downscaledGames }.forEach { pkg -> bg { Resolution.resetDownscale(this, pkg) } }
+        if (prefs.useDownscale && Shell.hasPermission()) {
+            added.forEach { pkg -> bg { Resolution.applyDownscale(this, pkg, prefs.downscalePct) } }
+        }
         renderGames()
     }
 
@@ -397,10 +460,11 @@ class MainActivity : Activity() {
         return bmp
     }
 
-    private fun seek(onUser: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
+    // onUser를 마지막에 둬서 `seek { v -> ... }` 형태의 후행 람다가 onUser로 들어가게 한다.
+    private fun seek(onStop: () -> Unit = {}, onUser: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
         override fun onProgressChanged(sb: SeekBar, v: Int, fromUser: Boolean) { if (fromUser) onUser(v) }
         override fun onStartTrackingTouch(sb: SeekBar) {}
-        override fun onStopTrackingTouch(sb: SeekBar) {}
+        override fun onStopTrackingTouch(sb: SeekBar) = onStop()
     }
 
     companion object { private const val REQ_SHIZUKU = 1001 }
