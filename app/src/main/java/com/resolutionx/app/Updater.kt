@@ -1,8 +1,6 @@
 package com.resolutionx.app
 
 import android.content.Context
-import android.content.pm.PackageManager
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,15 +16,28 @@ object Updater {
 
     data class Release(val version: String, val apkUrl: String)
 
-    /** 최신 릴리즈. 확인에 실패하면 예외. */
+    /**
+     * 최신 릴리즈. 확인에 실패하면 예외.
+     * GitHub API는 IP당 시간당 60회 제한이 있어 VPN(공유 IP)에서 자주 막힌다.
+     * 그래서 웹 주소 releases/latest가 최신 태그로 리다이렉트되는 것을 이용하고,
+     * APK 주소는 릴리즈 파일 이름 규칙(ResolutionX-v버전.apk)으로 만든다.
+     */
     fun latest(): Release {
-        val json = JSONObject(get("https://api.github.com/repos/$REPO/releases/latest").readText())
-        val version = json.getString("tag_name").removePrefix("v")
-        val assets = json.getJSONArray("assets")
-        val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-            .firstOrNull { it.getString("name").endsWith(".apk") }
-            ?: error("릴리즈 $version 에 APK가 없습니다")
-        return Release(version, apk.getString("browser_download_url"))
+        val conn = (URL(RELEASES_URL).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 10_000
+            readTimeout = 10_000
+            setRequestProperty("User-Agent", "ResolutionX-Updater")
+        }
+        try {
+            val location = conn.getHeaderField("Location")
+            if (conn.responseCode !in 300..399 || location == null) error("HTTP ${conn.responseCode}")
+            val tag = location.substringAfterLast("/tag/", "").ifEmpty { error("릴리즈를 찾지 못했습니다: $location") }
+            val version = tag.removePrefix("v")
+            return Release(version, "https://github.com/$REPO/releases/download/$tag/ResolutionX-$tag.apk")
+        } finally {
+            conn.disconnect()
+        }
     }
 
     /** a가 b보다 새 버전이면 true ("1.2.0" 형식) */
@@ -73,11 +84,8 @@ object Updater {
     private fun get(url: String) = (URL(url).openConnection() as HttpURLConnection).run {
         connectTimeout = 10_000
         readTimeout = 30_000
-        setRequestProperty("Accept", "application/vnd.github+json")
         setRequestProperty("User-Agent", "ResolutionX-Updater")
         if (responseCode !in 200..299) error("HTTP $responseCode ($url)")
         inputStream
     }
-
-    private fun java.io.InputStream.readText() = bufferedReader().use { it.readText() }
 }
