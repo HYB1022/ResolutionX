@@ -7,6 +7,9 @@
         xmlns:tools="http://schemas.android.com/tools"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!-- GitHub Releases에서 업데이트 확인·다운로드 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- 설치된 게임 목록(런처 앱)을 보여주기 위해 필요 -->
     <queries>
         <intent>

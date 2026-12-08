@@ -41,8 +41,12 @@ class MainActivity : Activity() {
     private lateinit var swAuto: Switch
     private lateinit var gamesContainer: LinearLayout
     private lateinit var tvLog: TextView
+    private lateinit var tvUpdate: TextView
+    private lateinit var btnUpdate: Button
 
     private var physical: Display? = null
+    private var updateChecked = false // 앱 프로세스당 한 번만 자동 확인
+    private var pendingRelease: Updater.Release? = null
 
     private val binderListener = Shizuku.OnBinderReceivedListener { runOnUiThread { refreshAll(); reconnectService(); syncDownscale() } }
     private val deadListener = Shizuku.OnBinderDeadListener { runOnUiThread { refreshStatus() } }
@@ -132,6 +136,18 @@ class MainActivity : Activity() {
         swAuto.isChecked = prefs.autoSwitch
         swAuto.setOnCheckedChangeListener { _, on -> prefs.autoSwitch = on }
 
+        tvUpdate = findViewById(R.id.tvUpdate)
+        btnUpdate = findViewById(R.id.btnUpdate)
+        tvUpdate.text = "현재 버전 ${BuildConfig.VERSION_NAME}"
+        btnUpdate.setOnClickListener {
+            val r = pendingRelease
+            if (r == null) checkUpdate(auto = false) else installUpdate(r)
+        }
+        findViewById<Switch>(R.id.swAutoUpdate).apply {
+            isChecked = prefs.autoUpdate
+            setOnCheckedChangeListener { _, on -> prefs.autoUpdate = on }
+        }
+
         findViewById<Button>(R.id.btnAddGame).setOnClickListener { pickGames() }
         findViewById<Button>(R.id.btnApply).setOnClickListener { applyNow() }
         findViewById<Button>(R.id.btnReset).setOnClickListener { resetNow() }
@@ -147,6 +163,55 @@ class MainActivity : Activity() {
         refreshAll()
         reconnectService()
         syncDownscale()
+        if (!updateChecked) { updateChecked = true; checkUpdate(auto = true) }
+    }
+
+    // ---------- 업데이트 ----------
+
+    private fun checkUpdate(auto: Boolean) {
+        tvUpdate.text = "현재 버전 ${BuildConfig.VERSION_NAME} · 확인 중…"
+        btnUpdate.isEnabled = false
+        worker.execute {
+            val result = runCatching { Updater.latest() }
+            // 앱을 막 열었을 때는 Shizuku 바인더가 아직 안 붙었을 수 있다
+            val shizuku = if (auto) Shell.awaitReady(3000) else Shell.hasPermission()
+            runOnUiThread {
+                btnUpdate.isEnabled = true
+                val r = result.getOrElse {
+                    tvUpdate.text = "현재 버전 ${BuildConfig.VERSION_NAME} · 확인 실패"
+                    if (!auto) appendLog("업데이트 확인 실패: ${it.message}")
+                    return@runOnUiThread
+                }
+                if (!Updater.isNewer(r.version, BuildConfig.VERSION_NAME)) {
+                    tvUpdate.text = "현재 버전 ${BuildConfig.VERSION_NAME} · 최신 버전입니다"
+                    btnUpdate.text = "확인"
+                    return@runOnUiThread
+                }
+                pendingRelease = r
+                tvUpdate.text = "현재 버전 ${BuildConfig.VERSION_NAME} · 새 버전 ${r.version} 있음"
+                btnUpdate.text = "업데이트"
+                if (auto && prefs.autoUpdate && shizuku) installUpdate(r)
+            }
+        }
+    }
+
+    private fun installUpdate(r: Updater.Release) {
+        if (!Shell.hasPermission()) {
+            // Shizuku 없이는 조용히 설치할 수 없으니 릴리즈 페이지를 연다
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Updater.RELEASES_URL)))
+            return
+        }
+        tvUpdate.text = "새 버전 ${r.version} 받는 중…"
+        btnUpdate.isEnabled = false
+        worker.execute {
+            val msg = try { Updater.install(this, r) } catch (e: Throwable) { "업데이트 실패: ${e.message}" }
+            runOnUiThread {
+                appendLog(msg)
+                toast(msg)
+                btnUpdate.isEnabled = true
+                tvUpdate.text = "현재 버전 ${BuildConfig.VERSION_NAME} · 새 버전 ${r.version} 있음"
+            }
+        }
     }
 
     /**

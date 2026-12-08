@@ -41,10 +41,14 @@ object Shell {
         return hasPermission()
     }
 
-    fun run(cmd: String): Result {
+    fun run(cmd: String): Result = runWithInput(cmd, null)
+
+    /** 명령을 실행하고 [input]을 표준 입력으로 넘긴다. */
+    fun runWithInput(cmd: String, input: java.io.InputStream?): Result {
         if (!hasPermission()) return Result(-1, "", "Shizuku가 연결되지 않았거나 권한이 없습니다")
         return try {
             val p = newProcess.invoke(null, arrayOf("sh", "-c", cmd), null, null) as Process
+            p.outputStream.use { out -> input?.copyTo(out) }
             val out = p.inputStream.bufferedReader().readText()
             val err = p.errorStream.bufferedReader().readText()
             Result(p.waitFor(), out.trim(), err.trim())

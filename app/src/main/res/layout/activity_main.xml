@@ -109,6 +109,17 @@
                 android:text="원래대로 복구" />
         </LinearLayout>
 
+        <!-- 업데이트 -->
+        <TextView style="@style/SectionTitle" android:text="업데이트" />
+        <LinearLayout style="@style/Row">
+            <TextView android:id="@+id/tvUpdate" style="@style/RowText" />
+            <Button android:id="@+id/btnUpdate" style="@style/SmallButton" android:text="확인" />
+        </LinearLayout>
+        <Switch
+            android:id="@+id/swAutoUpdate"
+            style="@style/Body"
+            android:text="앱을 열 때 새 버전이 있으면 자동으로 설치 (Shizuku)" />
+
         <TextView style="@style/SectionTitle" android:text="로그" />
         <TextView
             android:id="@+id/tvLog"

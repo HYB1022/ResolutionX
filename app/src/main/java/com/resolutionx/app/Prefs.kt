@@ -76,6 +76,11 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("serviceWanted", false)
         set(v) = sp.edit().putBoolean("serviceWanted", v).apply()
 
+    /** 앱을 열 때 새 버전이 있으면 바로 설치 */
+    var autoUpdate: Boolean
+        get() = sp.getBoolean("autoUpdate", true)
+        set(v) = sp.edit().putBoolean("autoUpdate", v).apply()
+
     var physical: String?
         get() = sp.getString("physical", null)
         set(v) = sp.edit().putString("physical", v).apply()
