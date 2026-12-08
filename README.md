@@ -3,6 +3,8 @@
 Lenovo Legion Y700용 게임 해상도 최적화 앱입니다.
 화면 해상도는 그대로 두고, 고른 게임만 낮은 해상도로 렌더링하게 합니다.
 
+[<img src="docs/badge_obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.resolutionx.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FHYB1022%2FResolutionX%22%2C%22author%22%3A%22HYB1022%22%2C%22name%22%3A%22ResolutionX%22%7D)
+
 Y700 4·5세대는 3K 디스플레이(3040×1904)를 씁니다. 화면 해상도에 맞춰 렌더 해상도를 올리는 게임은 QHD보다 높은 해상도로 돌아가고, 그만큼 발열과 프레임 드랍이 생깁니다.
 지금까지는 Pixels 같은 앱으로 게임 전에 화면 해상도를 직접 낮추고, 끝나면 다시 되돌려야 했습니다. ResolutionX는 게임 하나만 낮은 해상도로 렌더링하게 해서 이 과정을 없앱니다.
 
@@ -26,6 +28,7 @@ Y700 4·5세대는 3K 디스플레이(3040×1904)를 씁니다. 화면 해상도
 ## 설치와 설정
 
 1. [Releases](../../releases)에서 APK를 받아 설치합니다.
+   - [Obtainium](https://github.com/ImranR98/Obtainium)이 있으면 위의 배지를 눌러 추가하세요. 새 버전이 나오면 Obtainium이 알려 주고 업데이트해 줍니다.
    - Play 프로텍트 경고가 뜨면 **검사**를 누르세요. 자세한 내용은 [문제 해결](#문제-해결)에 있습니다.
 2. **Shizuku를 실행합니다.**
    - PC가 없을 때: Shizuku 앱에서 무선 디버깅으로 시작합니다. 개발자 옵션 → 무선 디버깅을 켜야 합니다.
