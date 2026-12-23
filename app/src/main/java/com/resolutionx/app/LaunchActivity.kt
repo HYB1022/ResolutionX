@@ -17,13 +17,17 @@ class LaunchActivity : Activity() {
         }
         if (pkg == null || pkg !in prefs.games) { finish(); return }
 
+        // 다운스케일만 쓰고 이미 적용돼 있으면 셸이 필요 없다 (설정은 기기에 저장돼 있음).
+        // 이때 Shizuku를 기다리면 게임 실행만 늦어진다.
+        val needShell = prefs.useScreen || (prefs.useDownscale && pkg !in prefs.downscaledGames)
+
         Thread {
-            val msg = if (Shell.awaitReady()) {
+            val msg = if (!needShell) "" else if (Shell.awaitReady()) {
                 GameWatcherService.ensureRunning(this) // 게임 종료 시 복구가 되도록
                 Actions.enterGame(this, pkg)
             } else "Shizuku가 실행 중이 아니라 해상도를 바꾸지 못했습니다"
             runOnUiThread {
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                if (msg.isNotBlank()) Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it) }
                 finish()
             }

@@ -168,7 +168,9 @@ object Actions {
         val log = mutableListOf<String>()
         if (p.useScreen) log += Resolution.applyScreen(ctx, effectivePct(ctx))
         if (p.useDownscale && pkg !in p.downscaledGames) log += Resolution.applyDownscale(ctx, pkg, p.downscalePct)
-        return log.joinToString("\n").ifEmpty { "적용할 설정이 꺼져 있습니다" }
+        // 다운스케일이 이미 적용돼 있으면 할 일이 없을 뿐이므로 아무것도 알리지 않는다
+        if (!p.useScreen && !p.useDownscale) return "적용할 설정이 꺼져 있습니다"
+        return log.joinToString("\n")
     }
 
     fun exitGame(ctx: Context): String =
