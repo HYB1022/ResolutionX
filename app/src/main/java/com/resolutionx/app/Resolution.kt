@@ -145,6 +145,12 @@ object Resolution {
         } else "다운스케일 실패($pkg): $r"
     }
 
+    /** 게임 프로세스가 떠 있는지 (Shizuku 필요) */
+    fun isRunning(pkg: String): Boolean = Shell.run("pidof $pkg").out.isNotBlank()
+
+    /** 게임을 완전히 종료한다. 다시 실행은 호출한 쪽에서 한다. */
+    fun forceStop(pkg: String): Shell.Result = Shell.run("am force-stop $pkg")
+
     /** 게임에 실제로 적용돼 있는 다운스케일 배율. 현재 모드에 다운스케일이 없으면 null. */
     fun currentDownscale(pkg: String): Double? {
         val modeName = Regex("""current mode:\s*(\w+)""")
@@ -167,7 +173,7 @@ object Actions {
         val p = Prefs(ctx)
         val log = mutableListOf<String>()
         if (p.useScreen) log += Resolution.applyScreen(ctx, effectivePct(ctx))
-        if (p.useDownscale && pkg !in p.downscaledGames) log += Resolution.applyDownscale(ctx, pkg, p.downscalePct)
+        if (p.useDownscale && pkg !in p.downscaledGames) log += Resolution.applyDownscale(ctx, pkg, p.pctFor(pkg))
         // 다운스케일이 이미 적용돼 있으면 할 일이 없을 뿐이므로 아무것도 알리지 않는다
         if (!p.useScreen && !p.useDownscale) return "적용할 설정이 꺼져 있습니다"
         return log.joinToString("\n")

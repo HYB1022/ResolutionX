@@ -1,130 +1,292 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  One UI 스타일 화면.
+  - 위쪽 큰 제목(header)은 스크롤하면 사라지고, 고정 툴바(toolbar)의 작은 제목이 나타난다.
+  - 카드(style/Card) 안에 줄(style/Row, ClickRow)과 들여쓴 구분선을 넣는다.
+  - 여백(상태바·내비게이션바·넓은 화면 가운데 정렬)과 header 높이는 MainActivity가 정한다.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
-    android:clipToPadding="false"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="@color/bg">
 
-    <LinearLayout
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="24dp">
+
+            <!-- 큰 제목 -->
+            <LinearLayout
+                android:id="@+id/header"
+                android:layout_width="match_parent"
+                android:layout_height="200dp"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/tvBigTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="ResolutionX"
+                    android:textColor="@color/text_primary"
+                    android:textSize="34sp" />
+                <TextView
+                    android:id="@+id/tvHeaderStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- Shizuku 설정 안내: 연결되지 않았을 때만 보인다 -->
+            <LinearLayout
+                android:id="@+id/cardSetup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/setup_card_bg"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/tvSetupTitle"
+                    style="@style/RowTitle"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvSetupBody"
+                    style="@style/RowSummary"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="2dp" />
+                <Button
+                    android:id="@+id/btnShizuku"
+                    style="@style/PillButton"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="16dp" />
+            </LinearLayout>
+
+            <!-- 게임 -->
+            <TextView style="@style/Category" android:text="게임" />
+            <LinearLayout style="@style/Card">
+                <LinearLayout
+                    android:id="@+id/gamesContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+                <View style="@style/InsetDivider" />
+                <LinearLayout android:id="@+id/rowAddGame" style="@style/ClickRow">
+                    <TextView
+                        style="@style/RowTitle"
+                        android:text="+  게임 추가"
+                        android:textColor="@color/accent" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView style="@style/Hint" android:text="게임을 누르면 그 게임만 따로 비율을 정할 수 있습니다." />
+
+            <!-- 렌더 해상도 (Game Mode 다운스케일) -->
+            <TextView style="@style/Category" android:text="렌더 해상도" />
+            <LinearLayout style="@style/Card">
+                <LinearLayout android:id="@+id/rowDownscale" style="@style/ClickRow" android:minHeight="72dp">
+                    <LinearLayout style="@style/RowTexts">
+                        <TextView style="@style/RowTitle" android:text="렌더 해상도 낮추기" android:textStyle="bold" />
+                        <TextView android:id="@+id/tvDownscaleState" style="@style/RowSummary" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/swDownscale" style="@style/RowSwitch" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView
+                style="@style/Hint"
+                android:text="화면 해상도는 그대로 두고 게임만 낮은 해상도로 렌더링합니다. 태스크바·게임 도우미·화면 방향에 영향이 없습니다." />
+
+            <LinearLayout
+                android:id="@+id/downscaleBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="16dp">
+                <LinearLayout style="@style/Card">
+                    <LinearLayout style="@style/Row" android:paddingBottom="4dp">
+                        <LinearLayout style="@style/RowTexts">
+                            <TextView style="@style/RowTitle" android:text="기본 비율" />
+                            <TextView android:id="@+id/tvDownscale" style="@style/RowValue" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <SeekBar android:id="@+id/sbDownscale" style="@style/SeekBlock" android:max="12" />
+                    <View style="@style/InsetDivider" />
+                    <LinearLayout android:id="@+id/rowDownscaleRecommended" style="@style/ClickRow">
+                        <LinearLayout style="@style/RowTexts">
+                            <TextView style="@style/RowTitle" android:text="권장값으로 설정" />
+                            <TextView style="@style/RowSummary" android:text="70% · 화질과 성능의 균형" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+                <TextView
+                    style="@style/Hint"
+                    android:text="게임별 비율을 정하지 않은 게임에 적용됩니다. 바꾼 비율은 게임을 다시 시작하면 반영됩니다." />
+            </LinearLayout>
+
+            <!-- 고급 (접을 수 있음) -->
+            <TextView style="@style/Category" android:text="고급" />
+            <LinearLayout style="@style/Card">
+                <LinearLayout android:id="@+id/rowAdvanced" style="@style/ClickRow">
+                    <LinearLayout style="@style/RowTexts">
+                        <TextView style="@style/RowTitle" android:text="고급 설정" />
+                        <TextView style="@style/RowSummary" android:text="화면 전체 해상도, 되돌리기, 로그" />
+                    </LinearLayout>
+                    <ImageView
+                        android:id="@+id/tvAdvancedArrow"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="16dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_chevron" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/advancedBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View style="@style/InsetDivider" />
+                    <LinearLayout android:id="@+id/rowScreen" style="@style/ClickRow">
+                        <LinearLayout style="@style/RowTexts">
+                            <TextView style="@style/RowTitle" android:text="화면 전체 해상도 낮추기" />
+                            <TextView
+                                style="@style/RowSummary"
+                                android:text="렌더 해상도 낮추기가 안 되는 게임에만 쓰세요. 켜 있는 동안 태스크바가 사라지고 홈 화면이 세로로 바뀔 수 있습니다." />
+                        </LinearLayout>
+                        <Switch android:id="@+id/swScreen" style="@style/RowSwitch" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/screenBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <View style="@style/InsetDivider" />
+                        <LinearLayout style="@style/Row" android:paddingBottom="4dp">
+                            <LinearLayout style="@style/RowTexts">
+                                <TextView style="@style/RowTitle" android:text="화면 비율" />
+                                <TextView android:id="@+id/tvScale" style="@style/RowValue" />
+                                <TextView android:id="@+id/tvDisplay" style="@style/RowSummary" />
+                            </LinearLayout>
+                        </LinearLayout>
+                        <SeekBar android:id="@+id/sbScale" style="@style/SeekBlock" android:max="50" />
+                        <View style="@style/InsetDivider" />
+                        <LinearLayout android:id="@+id/rowScaleRecommended" style="@style/ClickRow">
+                            <TextView style="@style/RowTitle" android:text="권장값으로 설정" />
+                        </LinearLayout>
+                        <View style="@style/InsetDivider" />
+                        <LinearLayout android:id="@+id/rowAuto" style="@style/ClickRow">
+                            <LinearLayout style="@style/RowTexts">
+                                <TextView style="@style/RowTitle" android:text="게임 실행 시 자동 적용" />
+                                <TextView style="@style/RowSummary" android:text="게임에서 나가면 원래 해상도로 되돌립니다" />
+                            </LinearLayout>
+                            <Switch android:id="@+id/swAuto" style="@style/RowSwitch" />
+                        </LinearLayout>
+                        <View style="@style/InsetDivider" />
+                        <LinearLayout android:id="@+id/rowA11y" style="@style/ClickRow">
+                            <LinearLayout style="@style/RowTexts">
+                                <TextView style="@style/RowTitle" android:text="자동 전환 서비스" />
+                                <TextView android:id="@+id/tvA11y" style="@style/RowSummary" />
+                            </LinearLayout>
+                        </LinearLayout>
+                        <View style="@style/InsetDivider" />
+                        <LinearLayout android:id="@+id/rowApply" style="@style/ClickRow">
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="지금 화면 해상도 낮추기"
+                                android:textColor="@color/accent" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View style="@style/InsetDivider" />
+                    <LinearLayout android:id="@+id/rowReset" style="@style/ClickRow">
+                        <LinearLayout style="@style/RowTexts">
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="모두 원래대로"
+                                android:textColor="@color/warn" />
+                            <TextView
+                                style="@style/RowSummary"
+                                android:text="화면 해상도와 모든 게임의 다운스케일을 해제합니다. 렌더 해상도 낮추기가 켜져 있으면 앱을 다시 열 때 다시 적용됩니다." />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View style="@style/InsetDivider" />
+                    <LinearLayout style="@style/Row" android:orientation="vertical" android:gravity="start">
+                        <TextView style="@style/RowTitle" android:text="로그" />
+                        <TextView
+                            android:id="@+id/tvLog"
+                            style="@style/RowSummary"
+                            android:layout_marginTop="6dp"
+                            android:fontFamily="monospace"
+                            android:text="(없음)"
+                            android:textSize="12sp"
+                            android:textIsSelectable="true" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 업데이트 -->
+            <TextView style="@style/Category" android:text="앱 정보" />
+            <LinearLayout style="@style/Card">
+                <LinearLayout android:id="@+id/rowUpdate" style="@style/ClickRow">
+                    <LinearLayout style="@style/RowTexts">
+                        <TextView style="@style/RowTitle" android:text="소프트웨어 업데이트" />
+                        <TextView android:id="@+id/tvUpdate" style="@style/RowSummary" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/tvUpdateAction"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:text="확인"
+                        android:textColor="@color/accent"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+                <View style="@style/InsetDivider" />
+                <LinearLayout android:id="@+id/rowAutoUpdate" style="@style/ClickRow">
+                    <LinearLayout style="@style/RowTexts">
+                        <TextView style="@style/RowTitle" android:text="자동 업데이트" />
+                        <TextView style="@style/RowSummary" android:text="앱을 열 때 새 버전이 있으면 바로 설치합니다" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/swAutoUpdate" style="@style/RowSwitch" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 고정 툴바: 큰 제목이 스크롤로 사라지면 작은 제목이 나타난다 -->
+    <FrameLayout
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxWidth="720dp"
-        android:orientation="vertical"
-        android:padding="20dp">
-
+        android:background="@color/bg">
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:id="@+id/tvSmallTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:layout_gravity="start"
+            android:alpha="0"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
             android:text="ResolutionX"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <!-- 상태 -->
-        <TextView style="@style/SectionTitle" android:text="상태" />
-
-        <LinearLayout style="@style/Row">
-            <TextView android:id="@+id/tvShizuku" style="@style/RowText" />
-            <Button android:id="@+id/btnShizuku" style="@style/SmallButton" android:text="권한 요청" />
-        </LinearLayout>
-
-        <LinearLayout style="@style/Row">
-            <TextView android:id="@+id/tvA11y" style="@style/RowText" />
-            <Button android:id="@+id/btnA11y" style="@style/SmallButton" android:text="켜기" />
-        </LinearLayout>
-
-        <TextView android:id="@+id/tvDisplay" style="@style/Body" />
-
-        <!-- 다운스케일 (기본 방식) -->
-        <TextView style="@style/SectionTitle" android:text="게임 렌더 해상도 낮추기 (권장)" />
-        <Switch
-            android:id="@+id/swDownscale"
-            style="@style/Body"
-            android:text="사용 (Game Mode 다운스케일, Android 13+)" />
-        <TextView android:id="@+id/tvDownscale" style="@style/Body" />
-        <SeekBar
-            android:id="@+id/sbDownscale"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="12"
-            android:paddingVertical="8dp" />
-        <Button
-            android:id="@+id/btnDownscaleRecommended"
-            style="@style/SmallButton"
-            android:text="권장값 (70% · 120fps)" />
-        <TextView
-            style="@style/Hint"
-            android:text="화면 해상도는 그대로 두고 대상 게임만 낮은 해상도로 렌더링합니다. 태스크바·게임 도우미·화면 방향에 영향이 없습니다.\n설정은 계속 유지되며, 바꾼 값은 게임을 완전히 종료했다가 다시 실행해야 반영됩니다." />
-
-        <!-- 화면 해상도 (고급) -->
-        <TextView style="@style/SectionTitle" android:text="화면 전체 해상도 낮추기 (고급)" />
-        <Switch
-            android:id="@+id/swScreen"
-            style="@style/Body"
-            android:text="사용 (wm size / density)" />
-        <TextView
-            style="@style/Hint"
-            android:text="다운스케일이 적용되지 않는 게임에만 쓰세요. 해상도를 낮춘 동안 런처가 폰 모드로 바뀌어 태스크바가 사라지고, 홈 화면이 세로로 바뀌며, 게임 도우미 바가 안 보일 수 있습니다." />
-        <TextView android:id="@+id/tvScale" style="@style/Body" />
-        <SeekBar
-            android:id="@+id/sbScale"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="50"
-            android:paddingVertical="8dp" />
-        <Button
-            android:id="@+id/btnRecommended"
-            style="@style/SmallButton"
-            android:text="권장값 (긴 변 2128px · 120fps)" />
-
-        <!-- 게임 -->
-        <LinearLayout style="@style/Row" android:layout_marginTop="16dp">
-            <TextView style="@style/SectionTitle" android:layout_width="0dp" android:layout_weight="1" android:layout_marginTop="0dp" android:text="대상 게임" />
-            <Button android:id="@+id/btnAddGame" style="@style/SmallButton" android:text="게임 선택" />
-        </LinearLayout>
-        <LinearLayout
-            android:id="@+id/gamesContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-        <Switch
-            android:id="@+id/swAuto"
-            style="@style/Body"
-            android:layout_marginTop="8dp"
-            android:text="게임 진입 시 자동 적용, 나가면 자동 복구 (화면 축소용)" />
-
-        <LinearLayout style="@style/Row" android:layout_marginTop="12dp">
-            <Button
-                android:id="@+id/btnApply"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="지금 적용" />
-            <Button
-                android:id="@+id/btnReset"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="원래대로 복구" />
-        </LinearLayout>
-
-        <!-- 업데이트 -->
-        <TextView style="@style/SectionTitle" android:text="업데이트" />
-        <LinearLayout style="@style/Row">
-            <TextView android:id="@+id/tvUpdate" style="@style/RowText" />
-            <Button android:id="@+id/btnUpdate" style="@style/SmallButton" android:text="확인" />
-        </LinearLayout>
-        <Switch
-            android:id="@+id/swAutoUpdate"
-            style="@style/Body"
-            android:text="앱을 열 때 새 버전이 있으면 자동으로 설치 (Shizuku)" />
-
-        <TextView style="@style/SectionTitle" android:text="로그" />
-        <TextView
-            android:id="@+id/tvLog"
-            style="@style/Hint"
-            android:fontFamily="monospace"
-            android:textIsSelectable="true" />
-    </LinearLayout>
-</ScrollView>
+            android:textColor="@color/text_primary"
+            android:textSize="20sp" />
+    </FrameLayout>
+</FrameLayout>

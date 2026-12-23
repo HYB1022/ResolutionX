@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F6F6F6</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#818181</color>
+    <color name="accent">#387AFF</color>
+    <color name="ok">#387AFF</color>
+    <color name="warn">#E8641B</color>
+    <color name="divider">#E8E8E8</color>
+    <color name="ripple">#1F000000</color>
+    <color name="switch_off">#C4C4C4</color>
+    <color name="seek_track">#DCDCDC</color>
+    <color name="setup_bg">#FFF0E5</color>
+</resources>

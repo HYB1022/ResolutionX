@@ -28,9 +28,35 @@ class Prefs(ctx: Context) {
         if (gone.isNotEmpty()) {
             games = games - gone
             downscaledGames = downscaledGames - gone
+            pendingRestart = pendingRestart - gone
+            gamePcts = gamePcts - gone
         }
         return gone
     }
+
+    /** 게임별 다운스케일 비율. 없으면 기본 비율([downscalePct])을 쓴다. "pkg=pct" 문자열 집합으로 저장. */
+    var gamePcts: Map<String, Int>
+        get() = sp.getStringSet("gamePcts", null).orEmpty().mapNotNull {
+            val (k, v) = it.split('=', limit = 2).takeIf { p -> p.size == 2 } ?: return@mapNotNull null
+            v.toIntOrNull()?.let { pct -> k to pct }
+        }.toMap()
+        set(v) = sp.edit().putStringSet("gamePcts", v.map { (k, pct) -> "$k=$pct" }.toSet()).apply()
+
+    fun pctFor(pkg: String): Int = gamePcts[pkg] ?: downscalePct
+
+    fun setGamePct(pkg: String, pct: Int?) {
+        gamePcts = if (pct == null) gamePcts - pkg else gamePcts + (pkg to pct)
+    }
+
+    /** 실행 중에 비율을 바꿔서 재시작해야 반영되는 게임 */
+    var pendingRestart: Set<String>
+        get() = sp.getStringSet("pendingRestart", null)?.toSet() ?: emptySet()
+        set(v) = sp.edit().putStringSet("pendingRestart", v).apply()
+
+    /** 메인 화면의 '고급' 섹션을 펼쳐 두었는지 */
+    var advancedOpen: Boolean
+        get() = sp.getBoolean("advancedOpen", false)
+        set(v) = sp.edit().putBoolean("advancedOpen", v).apply()
 
     var games: Set<String>
         get() = sp.getStringSet("games", null)?.toSet() ?: emptySet()

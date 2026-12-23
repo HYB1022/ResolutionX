@@ -11,8 +11,8 @@ android {
         applicationId = "com.resolutionx.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.2.2"
+        versionCode = 10
+        versionName = "1.3.0"
     }
 
     buildTypes {
