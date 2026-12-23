@@ -8,6 +8,27 @@ Lenovo Legion Y700용 게임 해상도 최적화 앱입니다.
 Y700 4·5세대는 3K 디스플레이(3040×1904)를 씁니다. 화면 해상도에 맞춰 렌더 해상도를 올리는 게임은 QHD보다 높은 해상도로 돌아가고, 그만큼 발열과 프레임 드랍이 생깁니다.
 지금까지는 Pixels 같은 앱으로 게임 전에 화면 해상도를 직접 낮추고, 끝나면 다시 되돌려야 했습니다. ResolutionX는 게임 하나만 낮은 해상도로 렌더링하게 해서 이 과정을 없앱니다.
 
+## 스크린샷
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshot_light.png" alt="게임 목록 (라이트 모드)"></td>
+    <td width="50%"><img src="docs/screenshot_dark.png" alt="게임 목록 (다크 모드)"></td>
+  </tr>
+  <tr>
+    <td align="center">게임 목록</td>
+    <td align="center">다크 모드</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshot_settings.png" alt="렌더 해상도 설정"></td>
+    <td width="50%"><img src="docs/screenshot_dialog.png" alt="게임별 비율 창"></td>
+  </tr>
+  <tr>
+    <td align="center">렌더 해상도 설정</td>
+    <td align="center">게임별 비율</td>
+  </tr>
+</table>
+
 ## 기능
 
 - **게임 렌더 해상도 낮추기 (기본)**: Android Game Mode 다운스케일(`cmd game set --downscale`)로 대상 게임의 렌더 해상도만 낮춥니다. Android 13 이상이 필요합니다.
